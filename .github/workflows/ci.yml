@@ -13,11 +13,16 @@ jobs:
         os: [windows-latest, ubuntu-latest, macos-latest]
         python: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
+    # Hosted macOS runners are capacity-limited and sometimes never pick up a
+    # job. A macOS job that cannot start must not block PRs; Windows (primary
+    # target) and Linux stay required. Test failures on macOS are still shown.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
+    timeout-minutes: 30
     env:
       QT_QPA_PLATFORM: offscreen
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
       - name: Qt system libraries (Linux)
