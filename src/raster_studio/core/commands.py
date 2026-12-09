@@ -330,7 +330,7 @@ class UngroupLayer(Command):
 # Property commands
 # ---------------------------------------------------------------------------
 
-_ALWAYS_ALLOWED = {"visible", "locked", "expanded"}
+_ALWAYS_ALLOWED = {"name", "visible", "locked", "expanded"}
 
 
 def _validate_prop(layer: Layer, prop: str, value: Any) -> Any:

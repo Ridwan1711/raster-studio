@@ -60,22 +60,43 @@ def add_image_layer(
 ) -> RasterLayer:
     """Import an image file as a new layer (e.g. a tracing reference overlay)."""
     src = load_source(path)
-    register_source(doc, src)
+    return add_source_layer(
+        doc, src, decode_rgba(src), parent_id=parent_id, index=index, opacity=opacity,
+        role=role, name=name or Path(path).stem, center=center,
+    )
+
+
+def add_source_layer(
+    doc: Document,
+    src: SourceImage,
+    pixels: np.ndarray,
+    *,
+    parent_id: str = "root",
+    index: int | None = None,
+    opacity: float = 1.0,
+    role: str = "content",
+    name: str | None = None,
+    center: bool = False,
+) -> RasterLayer:
+    """Add an already-decoded source as a new layer (one undo step)."""
+    if not 0.0 <= opacity <= 1.0:
+        raise InvalidOperationError("Opacity must be between 0 and 1")
+    if role not in ("content", "reference"):
+        raise InvalidOperationError("role must be 'content' or 'reference'")
     transform = Transform()
     if center:
         transform = Transform(x=float((doc.width - src.width) // 2), y=float((doc.height - src.height) // 2))
     layer = RasterLayer(
-        name=name or Path(path).stem,
-        pixels=decode_rgba(src),
+        name=name or Path(src.filename).stem,
+        pixels=pixels,
         opacity=opacity,
         source_id=src.id,
         source_rect=(0, 0, src.width, src.height),
         role=role,
         transform=transform,
     )
-    if not 0.0 <= opacity <= 1.0:
-        raise InvalidOperationError("Opacity must be between 0 and 1")
     doc.execute(AddLayer(layer, parent_id, index, label="Import Image Layer"))
+    register_source(doc, src)
     return layer
 
 
