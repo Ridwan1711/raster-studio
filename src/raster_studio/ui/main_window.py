@@ -110,7 +110,7 @@ class MainWindow(QMainWindow):
         self.a_import = self._act("Import Image as &Layer…", self.import_layer_dialog, "Ctrl+Shift+I")
         self.a_overlay = self._act(
             "Add &Reference Overlay…", self.overlay_dialog, "Ctrl+Shift+O",
-            "Load an image above the current layers at 50% opacity, locked as a tracing reference",
+            "Load an image above the current layers at 50% opacity as a tracing reference (unlocked so it can be aligned)",
         )
         self.a_save = self._act("&Save", self.save, S.Save)
         self.a_save_as = self._act("Save &As…", self.save_as, S.SaveAs)

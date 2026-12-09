@@ -113,12 +113,11 @@ def test_group_and_ungroup_roundtrip(doc):
     assert names(doc) == ["G", "c"]
 
 
-def test_group_noncontiguous(doc):
+def test_group_noncontiguous_rejected(doc):
     a, b, c = (doc.find_by_name(n)[0] for n in "abc")
-    doc.execute(GroupLayers([a.id, c.id], name="G"))
-    assert names(doc) == ["b", "G"]
-    doc.history.undo()
-    assert names(doc) == ["a", "b", "c"]
+    with pytest.raises(InvalidOperationError, match="adjacent"):
+        doc.execute(GroupLayers([a.id, c.id], name="G"))
+    assert names(doc) == ["a", "b", "c"]  # stacking order (and composite) unchanged
 
 
 def test_cannot_move_group_into_itself(doc):

@@ -273,6 +273,13 @@ class GroupLayers(Command):
             raise InvalidOperationError("Layers to group must share the same parent")
         parent_id = parents.pop()
         ordered = sorted(self.layer_ids, key=doc.index_of)
+        idxs = [doc.index_of(i) for i in ordered]
+        if idxs != list(range(idxs[0], idxs[0] + len(idxs))):
+            # Grouping non-adjacent layers would move them past the layers in
+            # between and change the composite; refuse rather than reorder.
+            raise InvalidOperationError(
+                "Layers to group must be adjacent; reorder them first so the image does not change"
+            )
         insert_at = doc.index_of(ordered[-1]) - (len(ordered) - 1)
         self._positions = [(i, doc.index_of(i)) for i in ordered]
         moved = []
