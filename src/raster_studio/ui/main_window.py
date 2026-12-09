@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QTabWidget,
     QToolBar,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -233,17 +234,24 @@ class MainWindow(QMainWindow):
         self.props = PropertiesPanel()
         self.props.errorOccurred.connect(self.show_error)
         self.history = QListWidget()
-        self.inspector = QLabel()
+        self.inspector = QLabel("<i>Hover the canvas to inspect pixels</i>")
         self.inspector.setTextFormat(Qt.TextFormat.RichText)
         self.inspector.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.inspector.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        self.inspector.setMargin(8)
         self.inspector.setWordWrap(True)
+        self.swatch = QLabel()
+        self.swatch.setFixedSize(64, 28)
+        self.swatch.setStyleSheet("border:1px solid #555; background: transparent")
+        inspector_box = QWidget()
+        ib = QVBoxLayout(inspector_box)
+        ib.setContentsMargins(8, 8, 8, 8)
+        ib.addWidget(self.swatch)
+        ib.addWidget(self.inspector, 1)
         self._docks = {}
         for title, w, area in (
             ("Layers", self.layer_panel, Qt.DockWidgetArea.RightDockWidgetArea),
             ("Properties", self.props, Qt.DockWidgetArea.RightDockWidgetArea),
-            ("Pixel Inspector", self.inspector, Qt.DockWidgetArea.RightDockWidgetArea),
+            ("Pixel Inspector", inspector_box, Qt.DockWidgetArea.RightDockWidgetArea),
             ("History", self.history, Qt.DockWidgetArea.RightDockWidgetArea),
         ):
             d = QDockWidget(title, self)
@@ -811,6 +819,8 @@ class MainWindow(QMainWindow):
         elif self.inspector.property("pinned"):
             return
         self.inspector.setText(self._inspector_html(info))
+        # The swatch shows the color opaque; alpha is listed separately.
+        self.swatch.setStyleSheet(f"border:1px solid #555; background: rgb({r},{g},{b})")
 
     @staticmethod
     def _inspector_html(info) -> str:
@@ -829,13 +839,9 @@ class MainWindow(QMainWindow):
             lr, lg, lb, la = layer["rgba"]
             rows.append(("Active layer px", f"{layer['x']}, {layer['y']}"))
             rows.append(("Layer RGBA", f"{lr}, {lg}, {lb}, {la}"))
-        swatch = (
-            f"<table cellspacing=0 cellpadding=0><tr><td style='background:rgb({r},{g},{b});"
-            f"width:56px;height:28px;border:1px solid #555'>&nbsp;</td></tr></table>"
-        )
         body = "".join(f"<tr><td style='color:#8a8d94;padding-right:10px'>{k}</td><td><tt>{v}</tt></td></tr>" for k, v in rows)
         pin = "<br><i style='color:#8a8d94'>Pinned (Sample tool). Move with Move/Hand tool to unpin.</i>" if info.get("sticky") else ""
-        return f"{swatch}<b>Composite</b><table>{body}</table>{pin}"
+        return f"<b>Composite</b> <span style='color:#8a8d94'>(swatch shows color without alpha)</span><table>{body}</table>{pin}"
 
     def show_error(self, msg: str) -> None:
         log.warning("user-facing error", extra={"data": {"error": msg}})
